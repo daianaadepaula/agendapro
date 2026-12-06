@@ -13,18 +13,47 @@ export const mockUsers: Record<string, User> = {
     role: 'client',
   },
   provider: {
-    id: 'u-provider-1',
+    id: 'prov-1',
     name: 'Carlos Mendes',
-    email: 'carlos.mendes@email.com',
+    email: 'carlos@agendapro.com',
     role: 'provider',
   },
   admin: {
     id: 'u-admin-1',
     name: 'Helena Souza',
-    email: 'helena.souza@email.com',
+    email: 'admin@agendapro.com',
     role: 'admin',
   },
 };
+
+export interface AuthAccount {
+  email: string;
+  password: string;
+  user: User;
+}
+
+export const mockAuthAccounts: AuthAccount[] = [
+  {
+    email: 'admin@agendapro.com',
+    password: 'admin123',
+    user: mockUsers.admin,
+  },
+  {
+    email: 'carlos@agendapro.com',
+    password: 'provider123',
+    user: mockUsers.provider,
+  },
+  {
+    email: 'beatriz@agendapro.com',
+    password: 'provider123',
+    user: {
+      id: 'prov-2',
+      name: 'Beatriz Lima',
+      email: 'beatriz@agendapro.com',
+      role: 'provider',
+    },
+  },
+];
 
 export const mockServices: Service[] = [
   {

@@ -1,4 +1,9 @@
-import { mockAppointments, mockProviders, mockServices } from './mockData';
+import {
+  mockAppointments,
+  mockAuthAccounts,
+  mockProviders,
+  mockServices,
+} from './mockData';
 import type {
   Appointment,
   AppointmentStatus,
@@ -6,10 +11,11 @@ import type {
   Provider,
   Service,
   TimeSlot,
+  User,
   WorkingHours,
 } from '@/types';
 
-const LATENCY = 600;
+const LATENCY = 250;
 const FAIL_RATE = 0;
 
 function delay<T>(value: T): Promise<T> {
@@ -24,10 +30,38 @@ function delay<T>(value: T): Promise<T> {
   });
 }
 
+function toMinutes(time: string): number {
+  const [h, m] = time.split(':').map(Number);
+  return h * 60 + m;
+}
+
 let appointments: Appointment[] = [...mockAppointments];
 let providers: Provider[] = structuredClone(mockProviders);
 
+async function updateAppointmentStatus(
+  id: string,
+  status: AppointmentStatus
+): Promise<Appointment> {
+  const apt = appointments.find((a) => a.id === id);
+  if (!apt) throw new Error('Agendamento não encontrado.');
+  const updated = { ...apt, status };
+  appointments = appointments.map((a) => (a.id === id ? updated : a));
+  return delay(updated);
+}
+
 export const apiMock = {
+  async login(email: string, password: string): Promise<User> {
+    const normalized = email.trim().toLowerCase();
+    const account = mockAuthAccounts.find(
+      (acc) => acc.email.toLowerCase() === normalized && acc.password === password
+    );
+    if (!account) {
+      await delay(null);
+      throw new Error('E-mail ou senha inválidos.');
+    }
+    return delay({ ...account.user });
+  },
+
   async getServices(): Promise<Service[]> {
     return delay([...mockServices]);
   },
@@ -63,6 +97,36 @@ export const apiMock = {
   async createAppointment(
     data: Omit<Appointment, 'id' | 'createdAt' | 'status'>
   ): Promise<Appointment> {
+    const newStart = toMinutes(data.startTime);
+    const newEnd = toMinutes(data.endTime);
+
+    const hasConflict = appointments.some(
+      (a) =>
+        a.providerId === data.providerId &&
+        a.date === data.date &&
+        a.status !== 'cancelled' &&
+        toMinutes(a.startTime) < newEnd &&
+        toMinutes(a.endTime) > newStart
+    );
+
+    if (hasConflict) {
+      await delay(null);
+      throw new Error('Este horário acabou de ser reservado. Escolha outro horário.');
+    }
+
+    const prov = providers.find((p) => p.id === data.providerId);
+    const isBlocked = prov?.blockedSlots.some(
+      (b) =>
+        b.date === data.date &&
+        toMinutes(b.startTime) < newEnd &&
+        toMinutes(b.endTime) > newStart
+    );
+
+    if (isBlocked) {
+      await delay(null);
+      throw new Error('O horário selecionado está bloqueado pelo profissional.');
+    }
+
     const apt: Appointment = {
       ...data,
       id: `apt-${Date.now()}`,
@@ -74,27 +138,19 @@ export const apiMock = {
   },
 
   async cancelAppointment(id: string): Promise<Appointment> {
-    const apt = appointments.find((a) => a.id === id);
-    if (!apt) throw new Error('Agendamento não encontrado.');
-    const updated = { ...apt, status: 'cancelled' as AppointmentStatus };
-    appointments = appointments.map((a) => (a.id === id ? updated : a));
-    return delay(updated);
+    return updateAppointmentStatus(id, 'cancelled');
   },
 
   async confirmAppointment(id: string): Promise<Appointment> {
-    const apt = appointments.find((a) => a.id === id);
-    if (!apt) throw new Error('Agendamento não encontrado.');
-    const updated = { ...apt, status: 'confirmed' as AppointmentStatus };
-    appointments = appointments.map((a) => (a.id === id ? updated : a));
-    return delay(updated);
+    return updateAppointmentStatus(id, 'confirmed');
   },
 
   async completeAppointment(id: string): Promise<Appointment> {
-    const apt = appointments.find((a) => a.id === id);
-    if (!apt) throw new Error('Agendamento não encontrado.');
-    const updated = { ...apt, status: 'completed' as AppointmentStatus };
-    appointments = appointments.map((a) => (a.id === id ? updated : a));
-    return delay(updated);
+    return updateAppointmentStatus(id, 'completed');
+  },
+
+  async markNoShowAppointment(id: string): Promise<Appointment> {
+    return updateAppointmentStatus(id, 'no_show');
   },
 
   async updateWorkingHours(
@@ -108,10 +164,7 @@ export const apiMock = {
     return delay(updated);
   },
 
-  async blockSlot(
-    providerId: string,
-    slot: BlockedSlot
-  ): Promise<Provider> {
+  async blockSlot(providerId: string, slot: BlockedSlot): Promise<Provider> {
     const prov = providers.find((p) => p.id === providerId);
     if (!prov) throw new Error('Prestador não encontrado.');
     const updated = {
@@ -152,10 +205,8 @@ export const apiMock = {
     if (!wh) return delay([]);
 
     const slots: TimeSlot[] = [];
-    const [startH, startM] = wh.start.split(':').map(Number);
-    const [endH, endM] = wh.end.split(':').map(Number);
-    let current = startH * 60 + startM;
-    const end = endH * 60 + endM;
+    let current = toMinutes(wh.start);
+    const end = toMinutes(wh.end);
 
     const dayAppointments = appointments.filter(
       (a) =>
@@ -173,19 +224,11 @@ export const apiMock = {
       const slotEnd = current + durationMin;
 
       const isBooked = dayAppointments.some((a) => {
-        const [aH, aM] = a.startTime.split(':').map(Number);
-        const [eH, eM] = a.endTime.split(':').map(Number);
-        const aStart = aH * 60 + aM;
-        const aEnd = eH * 60 + eM;
-        return current < aEnd && slotEnd > aStart;
+        return current < toMinutes(a.endTime) && slotEnd > toMinutes(a.startTime);
       });
 
       const isBlocked = blocked.some((b) => {
-        const [bH, bM] = b.startTime.split(':').map(Number);
-        const [beH, beM] = b.endTime.split(':').map(Number);
-        const bStart = bH * 60 + bM;
-        const bEnd = beH * 60 + beM;
-        return current < bEnd && slotEnd > bStart;
+        return current < toMinutes(b.endTime) && slotEnd > toMinutes(b.startTime);
       });
 
       slots.push({ time, available: !isBooked && !isBlocked });

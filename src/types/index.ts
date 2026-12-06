@@ -56,6 +56,8 @@ export interface Appointment {
   id: string;
   clientId: string;
   clientName: string;
+  clientEmail?: string;
+  clientPhone?: string;
   providerId: string;
   providerName: string;
   serviceId: string;
