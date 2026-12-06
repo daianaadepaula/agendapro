@@ -1,30 +1,29 @@
-import { useEffect } from 'react';
 import { useStore } from '@/store/useStore';
 import { Topbar } from '@/components/layout/Topbar';
 import { ToastContainer } from '@/components/ui/Toast';
-import { ClientView } from '@/components/client/ClientView';
+import { LandingPage } from '@/components/landing/LandingPage';
 import { ProviderView } from '@/components/provider/ProviderView';
 import { AdminView } from '@/components/admin/AdminView';
+import { LoginModal } from '@/components/auth/LoginModal';
 
 function App() {
-  const { role, darkMode } = useStore();
+  const { viewMode, authUser } = useStore();
 
-  useEffect(() => {
-    if (darkMode) {
-      document.documentElement.classList.add('dark');
-    } else {
-      document.documentElement.classList.remove('dark');
+  const renderContent = () => {
+    if (viewMode === 'admin' && authUser?.role === 'admin') {
+      return <AdminView />;
     }
-  }, [darkMode]);
+    if (viewMode === 'provider' && (authUser?.role === 'provider' || authUser?.role === 'admin')) {
+      return <ProviderView />;
+    }
+    return <LandingPage />;
+  };
 
   return (
-    <div className="min-h-screen bg-slate-900 text-slate-100">
+    <div className="min-h-screen bg-slate-950 text-slate-100">
       <Topbar />
-      <div key={role}>
-        {role === 'client' && <ClientView />}
-        {role === 'provider' && <ProviderView />}
-        {role === 'admin' && <AdminView />}
-      </div>
+      <div key={viewMode}>{renderContent()}</div>
+      <LoginModal />
       <ToastContainer />
     </div>
   );
