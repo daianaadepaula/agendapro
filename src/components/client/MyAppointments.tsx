@@ -3,6 +3,7 @@ import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { CalendarX2, Clock, MapPin } from 'lucide-react';
 import { apiMock } from '@/services/apiMock';
+import { formatCurrency } from '@/utils/formatCurrency';
 import { useStore } from '@/store/useStore';
 import type { Appointment } from '@/types';
 import { Card } from '@/components/ui/Card';
@@ -79,7 +80,7 @@ export function MyAppointments() {
                       <Clock className="h-3.5 w-3.5" />
                       {apt.startTime} — {apt.endTime}
                     </span>
-                    <span className="font-medium text-teal-400">€{apt.price}</span>
+                    <span className="font-medium text-teal-400">{formatCurrency(apt.price)}</span>
                   </div>
                 </div>
               </div>

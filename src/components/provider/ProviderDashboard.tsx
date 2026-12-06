@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
-import { Check, X, Clock, Euro, CalendarDays, TrendingUp } from 'lucide-react';
+import { Check, X, Clock, Banknote, CalendarDays, TrendingUp } from 'lucide-react';
+import { formatCurrency } from '@/utils/formatCurrency';
 import { apiMock } from '@/services/apiMock';
 import { useStore } from '@/store/useStore';
 import type { Appointment } from '@/types';
@@ -59,7 +60,7 @@ export function ProviderDashboard() {
       <div className="grid gap-4 sm:grid-cols-3">
         <StatCard icon={CalendarDays} label="Atendimentos hoje" value={String(todayAppts.length)} accent="teal" />
         <StatCard icon={Clock} label="Pendentes" value={String(pendingCount)} accent="amber" />
-        <StatCard icon={Euro} label="Receita de hoje" value={`€${revenue}`} accent="emerald" />
+        <StatCard icon={Banknote} label="Receita de hoje" value={formatCurrency(revenue)} accent="emerald" />
       </div>
 
       {/* Today's appointments */}
@@ -87,7 +88,7 @@ export function ProviderDashboard() {
                       <p className="text-sm text-slate-400">{apt.clientName}</p>
                       <div className="mt-1.5 flex items-center gap-3 text-xs text-slate-500">
                         <span>{apt.startTime} — {apt.endTime}</span>
-                        <span className="text-teal-400">€{apt.price}</span>
+                        <span className="text-teal-400">{formatCurrency(apt.price)}</span>
                       </div>
                     </div>
                   </div>

@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
-import { Users, CalendarDays, Euro, TrendingUp, Scissors, User2 } from 'lucide-react';
+import { Users, CalendarDays, Banknote, TrendingUp, Scissors, User2 } from 'lucide-react';
+import { formatCurrency } from '@/utils/formatCurrency';
 import { apiMock } from '@/services/apiMock';
 import { useStore } from '@/store/useStore';
 import type { Appointment, Provider } from '@/types';
@@ -38,7 +39,7 @@ export function AdminOverview() {
         <StatCard icon={Users} label="Profissionais" value={String(providers.length)} />
         <StatCard icon={CalendarDays} label="Agendamentos hoje" value={String(todayCount)} />
         <StatCard icon={TrendingUp} label="Ativos" value={String(activeCount)} />
-        <StatCard icon={Euro} label="Receita total" value={`€${totalRevenue}`} />
+        <StatCard icon={Banknote} label="Receita total" value={formatCurrency(totalRevenue)} />
       </div>
 
       {/* Provider list */}
@@ -64,7 +65,7 @@ export function AdminOverview() {
                   </div>
                   <div className="mt-4 flex items-center justify-between text-sm">
                     <span className="text-slate-400">{provAppts.length} agendamentos</span>
-                    <span className="font-medium text-teal-400">€{provRevenue}</span>
+                    <span className="font-medium text-teal-400">{formatCurrency(provRevenue)}</span>
                   </div>
                 </div>
               </Card>
@@ -176,7 +177,7 @@ export function AdminAppointments() {
                 <p className="font-semibold text-slate-100">{apt.serviceName}</p>
                 <p className="text-sm text-slate-400">{apt.clientName} → {apt.providerName}</p>
                 <p className="mt-1 text-xs text-slate-500">
-                  {format(new Date(apt.date + 'T00:00:00'), "dd/MM/yyyy", { locale: ptBR })} · {apt.startTime}—{apt.endTime} · €{apt.price}
+                  {format(new Date(apt.date + 'T00:00:00'), "dd/MM/yyyy", { locale: ptBR })} · {apt.startTime}—{apt.endTime} · {formatCurrency(apt.price)}
                 </p>
               </div>
             </div>

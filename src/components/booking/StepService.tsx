@@ -1,4 +1,5 @@
-import { Clock, Euro } from 'lucide-react';
+import { Clock, Banknote } from 'lucide-react';
+import { formatCurrency } from '@/utils/formatCurrency';
 import type { Service } from '@/types';
 import { Card } from '@/components/ui/Card';
 import { Spinner } from '@/components/ui/Spinner';
@@ -29,8 +30,8 @@ export function StepService({ services, loading, selected, onSelect }: StepServi
                 </span>
                 <h3 className="mt-1 text-base font-semibold text-slate-100">{service.name}</h3>
               </div>
-              <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-lg bg-teal-600/15 text-teal-400 text-sm font-bold">
-                €{service.price}
+              <div className="flex h-10 flex-shrink-0 items-center justify-center rounded-lg bg-teal-600/15 px-2.5 text-teal-400 text-sm font-bold whitespace-nowrap">
+                {formatCurrency(service.price)}
               </div>
             </div>
             <p className="mt-2 text-sm text-slate-400">{service.description}</p>
@@ -40,8 +41,8 @@ export function StepService({ services, loading, selected, onSelect }: StepServi
                 {service.durationMin} min
               </span>
               <span className="flex items-center gap-1.5">
-                <Euro className="h-3.5 w-3.5" />
-                €{service.price}
+                <Banknote className="h-3.5 w-3.5" />
+                {formatCurrency(service.price)}
               </span>
             </div>
           </div>

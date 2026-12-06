@@ -1,6 +1,7 @@
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
-import { CalendarDays, Clock, Euro, User2, Check } from 'lucide-react';
+import { CalendarDays, Clock, Banknote, User2, Check } from 'lucide-react';
+import { formatCurrency } from '@/utils/formatCurrency';
 import type { Provider, Service } from '@/types';
 import { Card } from '@/components/ui/Card';
 
@@ -41,8 +42,8 @@ export function StepSummary({ service, provider, date, time, endTime }: StepSumm
               <span className="text-sm text-slate-400"> · {service.durationMin} min</span>
             </Row>
             <div className="border-t border-slate-700/60 pt-4">
-              <Row icon={Euro} label="Valor total">
-                <span className="text-xl font-bold text-teal-400">€{service.price}</span>
+              <Row icon={Banknote} label="Valor total">
+                <span className="text-xl font-bold text-teal-400">{formatCurrency(service.price)}</span>
               </Row>
             </div>
           </div>
